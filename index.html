@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <title>Diákcsoport eszköz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --accent: #22c55e;
+      --accent2: #60a5fa;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 10% 10%, #0b1223, var(--bg));
+      color: var(--text);
+    }
+    header {
+      padding: 24px 20px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px);
+    }
+    header h1 { margin: 0 0 8px; font-size: 22px; }
+    header p { margin: 0; color: var(--muted); font-size: 14px; }
+    main { max-width: 1000px; margin: 20px auto; padding: 0 20px 40px; }
+    .grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+    }
+    @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: linear-gradient(180deg, #0f172a, var(--panel));
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 18px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    textarea, input[type="number"], select {
+      width: 100%; background: #0b1327; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; font-size: 14px; outline: none;
+    }
+    textarea { min-height: 160px; resize: vertical; }
+    .btn {
+      background: var(--accent); color: #0b1223; border: none; border-radius: 10px;
+      padding: 10px 14px; font-weight: 600; cursor: pointer; transition: 0.2s ease;
+    }
+    .btn.secondary { background: var(--accent2); color: #082032; }
+    .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .section-title { font-weight: 600; margin: 16px 0 6px; color: var(--muted); font-size: 13px; }
+    .list, .groups {
+      display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px;
+    }
+    @media (min-width: 600px) { .list { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 900px) { .list { grid-template-columns: 1fr 1fr 1fr; } }
+    .pill {
+      padding: 8px 10px; border: 1px dashed #22304d; background: #0a1730; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .pill .idx { color: var(--muted); font-size: 12px; }
+    .group {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #0a1326;
+    }
+    .group h3 { margin: 0 0 8px; font-size: 15px; color: #cbd5e1; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #0b1731; border: 1px solid #22304d; color: var(--text);
+      padding: 6px 8px; border-radius: 999px; margin: 4px 6px 0 0; font-size: 13px;
+    }
+    .result {
+      font-size: 22px; font-weight: 700; letter-spacing: 0.3px;
+      background: #07284a; border: 1px solid #1e3a8a; color: #c7e2ff;
+      padding: 12px 14px; border-radius: 12px; margin-top: 8px;
+    }
+    .footer {
+      margin-top: 24px; color: var(--muted); font-size: 12px;
+    }
+    .small { font-size: 12px; color: var(--muted); }
+    .inline { display: inline-flex; gap: 8px; align-items: center; }
+    .spacer { flex: 1; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #0e1a33; border: 1px solid #1f2f50; border-radius: 6px; padding: 2px 6px; font-size: 12px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Diákcsoport eszköz</h1>
+    <p>Nevek véletlen sorrendje, véletlen csoportok, gyors sorsolás – mind egy fájlban.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>Nevek bevitele</h2>
+      <p class="small">Írd be a diákok neveit soronként. Üres sorokat és duplikátumokat kiszűrjük.</p>
+      <textarea id="names" placeholder="Példa:
+Kiss Anna
+Nagy Péter
+Szabó Luca
+..."></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="loadDemo">Demó nevek</button>
+        <button class="btn secondary" id="saveNames">Mentés</button>
+        <button class="btn ghost" id="loadNames">Betöltés</button>
+        <button class="btn danger" id="clearNames">Törlés</button>
+        <div class="spacer"></div>
+        <span class="small">Gyors tipp: <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> = művelet futtatása</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Random sorrend</h2>
+        <div class="row">
+          <button class="btn" id="shuffleBtn">Véletlen sorrend</button>
+          <button class="btn ghost" id="copyOrder">Másolás</button>
+        </div>
+        <div id="orderList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Random csoportok</h2>
+        <div class="row">
+          <select id="groupMode">
+            <option value="count">Csoportok száma szerint</option>
+            <option value="size">Csoportlétszám szerint</option>
+          </select>
+          <input type="number" id="groupValue" min="1" step="1" value="3" />
+          <button class="btn" id="groupBtn">Csoportok létrehozása</button>
+          <button class="btn ghost" id="copyGroups">Csoportok másolása</button>
+        </div>
+        <div id="groupsOut" class="groups"></div>
+        <p class="small">A maradékok kiegyenlítése érdekében a rendszer 1 fős különbségeket enged.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Sorsolás</h2>
+      <div class="row">
+        <button class="btn" id="pickBtn">Véletlen tanuló</button>
+        <button class="btn ghost" id="excludePicked">Kisorsolt kizárása</button>
+        <button class="btn ghost" id="resetExcludes">Kizárások törlése</button>
+      </div>
+      <div id="pickResult" class="result">—</div>
+      <p class="small">Igazságosság: ha bekapcsolod a kizárást, a már sorsolt neveket átmenetileg kihagyjuk.</p>
+    </div>
+
+    <div class="footer">
+      <p>
+        Készült egyfájlos megoldásként. Adatok a böngészőben tárolódnak (localStorage). Offline is működik.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    // Util: clean names, unique, trimmed
+    function parseNames(raw) {
+      return Array.from(
+        new Set(
+          raw
+            .split(/\r?\n/)
+            .map(s => s.trim())
+            .filter(s => s.length > 0)
+        )
+      );
+    }
+
+    // Fisher–Yates shuffle
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Even-ish grouping by desired group count
+    function makeGroupsByCount(names, groupCount) {
+      const shuffled = shuffle(names);
+      groupCount = Math.max(1, Math.min(groupCount, shuffled.length));
+      const baseSize = Math.floor(shuffled.length / groupCount);
+      let remainder = shuffled.length % groupCount;
+      const groups = [];
+      let idx = 0;
+      for (let g = 0; g < groupCount; g++) {
+        const size = baseSize + (remainder > 0 ? 1 : 0);
+        remainder = Math.max(0, remainder - 1);
+        groups.push(shuffled.slice(idx, idx + size));
+        idx += size;
+      }
+      return groups;
+    }
+
+    // Even-ish grouping by desired size
+    function makeGroupsBySize(names, groupSize) {
+      const shuffled = shuffle(names);
+      groupSize = Math.max(1, groupSize);
+      const groups = [];
+      for (let i = 0; i < shuffled.length; i += groupSize) {
+        groups.push(shuffled.slice(i, i + groupSize));
+      }
+      // Optional balancing: move last singleton up if huge remainder
+      if (groups.length > 1) {
+        const last = groups[groups.length - 1];
+        while (last.length === 1 && groups.some(g => g.length > groupSize)) {
+          const donor = groups.find(g => g.length > groupSize);
+          last.push(donor.pop());
+        }
+      }
+      return groups;
+    }
+
+    // DOM refs
+    const namesTA = document.getElementById('names');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const orderList = document.getElementById('orderList');
+    const copyOrder = document.getElementById('copyOrder');
+
+    const groupMode = document.getElementById('groupMode');
+    const groupValue = document.getElementById('groupValue');
+    const groupBtn = document.getElementById('groupBtn');
+    const groupsOut = document.getElementById('groupsOut');
+    const copyGroups = document.getElementById('copyGroups');
+
+    const pickBtn = document.getElementById('pickBtn');
+    const pickResult = document.getElementById('pickResult');
+    const excludePickedBtn = document.getElementById('excludePicked');
+    const resetExcludesBtn = document.getElementById('resetExcludes');
+
+    const saveNamesBtn = document.getElementById('saveNames');
+    const loadNamesBtn = document.getElementById('loadNames');
+    const clearNamesBtn = document.getElementById('clearNames');
+    const loadDemoBtn = document.getElementById('loadDemo');
+
+    // State
+    let excludes = new Set();
+    const LS_KEY = 'diaktool:names';
+    const EX_KEY = 'diaktool:excludes';
+
+    function renderOrder(names) {
+      orderList.innerHTML = '';
+      names.forEach((name, i) => {
+        const div = document.createElement('div');
+        div.className = 'pill';
+        div.innerHTML = `<span>${name}</span><span class="idx">#${i + 1}</span>`;
+        orderList.appendChild(div);
+      });
+    }
+
+    function renderGroups(groups) {
+      groupsOut.innerHTML = '';
+      groups.forEach((g, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'group';
+        const title = document.createElement('h3');
+        title.textContent = `Csoport ${idx + 1} (${g.length} fő)`;
+        wrap.appendChild(title);
+        g.forEach((name) => {
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          chip.textContent = name;
+          wrap.appendChild(chip);
+        });
+        groupsOut.appendChild(wrap);
+      });
+    }
+
+    function pickOne(names) {
+      const pool = names.filter(n => !excludes.has(n));
+      const source = pool.length > 0 ? pool : names;
+      if (source.length === 0) return null;
+      const idx = Math.floor(Math.random() * source.length);
+      return source[idx];
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        // Optional: small feedback
+      }).catch(() => {});
+    }
+
+    // Actions
+    function getNames() { return parseNames(namesTA.value); }
+
+    function ensureNames() {
+      const names = getNames();
+      if (names.length === 0) {
+        alert('Adj meg legalább egy nevet.');
+        return null;
+      }
+      return names;
+    }
+
+    shuffleBtn.addEventListener('click', () => {
+      const names = ensureNames(); if (!names) return;
+      renderOrder(shuffle(names));
+    });
+
+    copyOrder.addEventListener('click', () => {
+      const items = Array.from(orderList.querySelectorAll('.pill span:first-child'))
+        .map(el => el.textContent);
+      if (items.length === 0) { alert('Nincs mit másolni.'); return; }
+      copyText(items.map((n, i) => `${i + 1}. ${n}`).join('\n'));
+    });
+
+    groupBtn.addEventListener('click', () => {
+      const names = ensureNames(); if (!names) return;
+      const val = parseInt(groupValue.value, 10);
+      if (!Number.isFinite(val) || val < 1) { alert('Érvényes számot adj meg.'); return; }
+      const mode = groupMode.value;
+      const groups = mode === 'count'
+        ? makeGroupsByCount(names, val)
+        : makeGroupsBySize(names, val);
+      renderGroups(groups);
+    });
+
+    copyGroups.addEventListener('click', () => {
+      const groups = Array.from(groupsOut.querySelectorAll('.group')).map((groupEl, i) => {
+        const names = Array.from(groupEl.querySelectorAll('.chip')).map(el => el.textContent);
+        return `Csoport ${i + 1} (${names.length} fő):\n- ${names.join('\n- ')}`;
+      });
+      if (groups.length === 0) { alert('Nincs csoport lista.'); return; }
+      copyText(groups.join('\n\n'));
+    });
+
+    pickBtn.addEventListener('click', () => {
+      const names = ensureNames(); if (!names) return;
+      const chosen = pickOne(names);
+      pickResult.textContent = chosen ?? '—';
+      pickResult.style.transform = 'scale(1.00)';
+      setTimeout(() => { pickResult.style.transform = 'scale(1.03)'; }, 0);
+      setTimeout(() => { pickResult.style.transform = 'scale(1.00)'; }, 150);
+    });
+
+    excludePickedBtn.addEventListener('click', () => {
+      const name = pickResult.textContent;
+      const names = getNames();
+      if (!name || name === '—') { alert('Előbb sorsolj ki egy nevet.'); return; }
+      if (!names.includes(name)) { alert('A jelenlegi listában nem található ez a név.'); return; }
+      excludes.add(name);
+      localStorage.setItem(EX_KEY, JSON.stringify(Array.from(excludes)));
+      excludePickedBtn.textContent = `Kizárva: ${excludes.size}`;
+    });
+
+    resetExcludesBtn.addEventListener('click', () => {
+      excludes.clear();
+      localStorage.removeItem(EX_KEY);
+      excludePickedBtn.textContent = 'Kisorsolt kizárása';
+    });
+
+    // Storage
+    saveNamesBtn.addEventListener('click', () => {
+      const names = getNames();
+      if (names.length === 0) { alert('Nincs mit menteni.'); return; }
+      localStorage.setItem(LS_KEY, names.join('\n'));
+      alert('Nevek mentve.');
+    });
+
+    loadNamesBtn.addEventListener('click', () => {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) { alert('Nincs mentett név.'); return; }
+      namesTA.value = raw;
+      alert('Nevek betöltve.');
+    });
+
+    clearNamesBtn.addEventListener('click', () => {
+      namesTA.value = '';
+      alert('Nevek törölve a mezőből.');
+    });
+
+    loadDemoBtn.addEventListener('click', () => {
+      namesTA.value = [
+        'Kiss Anna','Nagy Péter','Szabó Luca','Tóth Márk','Farkas Dóra',
+        'Molnár Ádám','Varga Lili','Horváth Bence','Balogh Emma','Kovács Zsófi',
+        'Takács Máté','Bognár Réka','Juhász Noel','Szilágyi Kata','Bíró Gergő',
+        'Lakatos Zita','Szalai Botond','Papp László','Fekete Nóra','Illés Maja'
+      ].join('\n');
+    });
+
+    // Keyboard shortcut: Ctrl+Enter runs shuffle, groups, pick in sequence if panels empty
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') {
+        const names = ensureNames(); if (!names) return;
+        renderOrder(shuffle(names));
+        const val = parseInt(groupValue.value, 10);
+        const mode = groupMode.value;
+        const groups = mode === 'count'
+          ? makeGroupsByCount(names, Number.isFinite(val) ? val : 3)
+          : makeGroupsBySize(names, Number.isFinite(val) ? val : 3);
+        renderGroups(groups);
+        const chosen = pickOne(names);
+        pickResult.textContent = chosen ?? '—';
+      }
+    });
+
+    // Init: restore excludes
+    try {
+      const ex = JSON.parse(localStorage.getItem(EX_KEY) || '[]');
+      excludes = new Set(Array.isArray(ex) ? ex : []);
+      if (excludes.size > 0) {
+        excludePickedBtn.textContent = `Kizárva: ${excludes.size}`;
+      }
+    } catch {}
+  </script>
+</body>
+</html>
